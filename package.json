@@ -1,0 +1,52 @@
+{
+  "name": "test-dsh-program",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A DSH mini program that shows current weather for a city. The Host half holds the provider key and performs the upstream HTTPS request.",
+  "license": "MIT",
+  "main": "./index.js",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mini-program",
+    "weather"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "src/host/**",
+    "src/client/**",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-mini-program"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "typecheck": "node --check index.js && node --check client.js && node scripts/check-syntax.mjs",
+    "lint": "node scripts/verify.mjs",
+    "pack:plugin": "npm pack",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  }
+}

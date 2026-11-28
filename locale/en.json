@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Test weather mini program",
+    "description": "Adds a mini program that shows current weather for a city. The Host half holds the provider key and performs the upstream request, so the key never reaches the browser.",
+    "detail": "docs/DETAIL.md"
+  }
+}
