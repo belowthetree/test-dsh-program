@@ -1,6 +1,6 @@
 {
   "name": "test-dsh-program",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "A DSH mini program that shows current weather for a city. The Host half holds the provider key and performs the upstream HTTPS request.",
   "license": "MIT",
