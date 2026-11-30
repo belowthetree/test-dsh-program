@@ -5,7 +5,7 @@ A DeepSeek Harness mini program bundle that shows the current weather for a city
 The bundle has a Host half and a browser half:
 
 - **Host** — one same-origin route, `GET /test-dsh-program/api/weather?city=<name>`. It resolves the provider key, calls the provider over HTTPS, caches the reading briefly, and answers a small JSON body. The key never reaches the browser, responses, or logs.
-- **Client** — the two mini program slots, registered under one business id: a launcher row in `miniProgram.apps` and the dialog content in `miniProgram.content`.
+- **Client** — one business id: roster metadata on `miniProgramRegistry` (localized name and order), the launcher glyph in `miniProgram.icons`, and the dialog body in `miniProgram.content`.
 
 ## Install
 

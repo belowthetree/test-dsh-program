@@ -134,8 +134,12 @@ try {
   fail(`client.js is missing; run npm run build (${error.code ?? error.message})`)
 }
 if (shipped.length > 0 && shipped !== expected) fail('client.js is stale; run npm run build')
-for (const needle of ['name: \'miniProgram.apps\', id: BUSINESS_ID', 'name: \'miniProgram.content\', key: BUSINESS_ID']) {
-  if (!expected.includes(needle)) fail(`generated client.js must register both slots under one id: missing ${needle}`)
+for (const needle of [
+  'ctx.miniProgramRegistry.register({',
+  "name: 'miniProgram.icons', key: BUSINESS_ID",
+  "name: 'miniProgram.content', key: BUSINESS_ID",
+]) {
+  if (!expected.includes(needle)) fail(`generated client.js must register the roster, glyph, and content under one id: missing ${needle}`)
 }
 
 // Both languages must carry the same copy surface.

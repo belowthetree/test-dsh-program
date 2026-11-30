@@ -6,10 +6,11 @@ A mini program for the mobile Web client: type a city, read its current weather 
 
 The bundle contributes both halves of one mini program under the business id `test-dsh-program`:
 
-- a row in `miniProgram.apps`, which the launcher lists and which calls `open('test-dsh-program')`;
+- roster metadata registered on `miniProgramRegistry` with the localized name and `order: 10`;
+- a keyed entry in `miniProgram.icons` with `key: 'test-dsh-program'`, the launcher tile glyph;
 - a keyed entry in `miniProgram.content` with `key: 'test-dsh-program'`, which the overlay renders.
 
-Because both halves share that id, the row always opens its own content and never an empty card. The bundle registers nothing else: no tool, no prompt, no session event, and no other plugin's service.
+Because every part shares that id, the tile always opens its own content and never an empty card. The bundle registers nothing else: no tool, no prompt, no session event, and no other plugin's service.
 
 ## How a request flows
 

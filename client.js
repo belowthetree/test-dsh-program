@@ -266,7 +266,7 @@ window.__ModuleLoader__.load({
 
     /** Stylesheet for this mini program. Only theme tokens carry color. */
     const STYLES = `
-    .tdp-weather { display: flex; flex-direction: column; gap: 12px; padding-block-end: 4px; min-width: 0; }
+    .tdp-weather { box-sizing: border-box; display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; width: 100%; overflow-y: auto; padding: 16px; padding-block-start: calc(16px + var(--dsh-mini-program-close-clearance, 52px)); padding-block-end: 24px; }
     .tdp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .tdp-label { color: var(--dsw-alias-label-secondary); min-width: 0; overflow-wrap: anywhere; }
     .tdp-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
@@ -312,7 +312,6 @@ window.__ModuleLoader__.load({
       const React = deps.React
       const Button = deps.primitives.Button
       const Input = deps.primitives.Input
-      const MenuItemButton = deps.primitives.MenuItemButton
       const StateDot = deps.primitives.StateDot
       const fetchImpl = deps.fetchImpl
 
@@ -388,18 +387,6 @@ window.__ModuleLoader__.load({
         return React.createElement('div', { className: 'tdp-meta-row' },
           React.createElement('span', { className: 'tdp-meta-label' }, props.label),
           React.createElement('span', { className: 'tdp-meta-value' }, props.value))
-      }
-
-      /**
-       * Launcher row that opens this mini program.
-       * @param props - framework shares plus this row's `open` command and translator.
-       * @returns the menu row element.
-       */
-      function WeatherRow({ t, open }) {
-        return React.createElement(MenuItemButton, {
-          icon: React.createElement(WeatherGlyph, null),
-          onSelect: () => open(BUSINESS_ID),
-        }, t('app'))
       }
 
       /**
@@ -504,7 +491,7 @@ window.__ModuleLoader__.load({
       }
 
       return {
-        inject: ['slots', 'locale'],
+        inject: ['slots', 'locale', 'miniProgramRegistry'],
         apply(ctx) {
           ctx.effect(() => ctx.locale.register(LOCALE_NS, { en, zh }), 'test-dsh-program: dictionaries')
           ctx.effect(() => {
@@ -514,10 +501,16 @@ window.__ModuleLoader__.load({
             document.head.append(style)
             return () => { style.remove() }
           }, 'test-dsh-program: styles')
-          // Both halves register under one business id, so a row opens its own content.
-          ctx.slots.inject('miniProgram.apps', () => ctx.slots.register({
-            name: 'miniProgram.apps', id: BUSINESS_ID, order: 10, locale: LOCALE_NS,
-          }, WeatherRow))
+          // Metadata, glyph, and content share one business id: the launcher builds
+          // its tile from the registry roster and opens this content entry by id.
+          ctx.effect(() => ctx.miniProgramRegistry.register({
+            id: BUSINESS_ID,
+            name: { en: en.app, zh: zh.app },
+            order: 10,
+          }), 'test-dsh-program: roster')
+          ctx.slots.inject('miniProgram.icons', () => ctx.slots.register({
+            name: 'miniProgram.icons', key: BUSINESS_ID, locale: LOCALE_NS,
+          }, WeatherGlyph))
           ctx.slots.inject('miniProgram.content', () => ctx.slots.register({
             name: 'miniProgram.content', key: BUSINESS_ID, locale: LOCALE_NS,
             inject: () => ({ query }),

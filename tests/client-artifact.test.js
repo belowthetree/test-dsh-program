@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
-import { en } from '../src/client/locales.js'
+import { en, zh } from '../src/client/locales.js'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const artifact = await readFile(join(root, 'client.js'), 'utf8')
@@ -191,11 +191,15 @@ function applyPlugin(plugin) {
   const locales = []
   const injected = []
   const effects = []
+  const roster = []
   const ctx = {
     effect(run) { effects.push(run()); return effects.at(-1) },
     locale: {
       register(namespace, dictionaries) { locales.push({ namespace, dictionaries }); return () => {} },
       bind: (namespace) => (key) => lookup(locales.find(entry => entry.namespace === namespace)?.dictionaries.en ?? en, key),
+    },
+    miniProgramRegistry: {
+      register(registration) { roster.push(registration); return () => {} },
     },
     slots: {
       inject(name, contribute) { injected.push(name); return contribute() },
@@ -203,7 +207,7 @@ function applyPlugin(plugin) {
     },
   }
   plugin.apply(ctx)
-  return { registrations, locales, injected, effects }
+  return { registrations, locales, injected, effects, roster }
 }
 
 /** Build a document double and report what the plugin appended to it. */
@@ -250,23 +254,30 @@ const READING = {
   source: 'live',
 }
 
-test('the artifact registers both mini program slots under one business id', () => {
+test('the artifact registers one mini program across the roster, glyph, and content seats', () => {
   const stub = createDocumentStub()
   const { plugin } = buildPlugin(async () => ({ ok: true, json: async () => READING }), stub)
-  const { registrations, injected, locales } = applyPlugin(plugin)
+  const { registrations, injected, locales, roster } = applyPlugin(plugin)
 
   // The in-flight abort signal crosses a vm realm boundary, so compare a copy.
-  assert.deepEqual([...plugin.inject], ['slots', 'locale'])
-  assert.deepEqual(injected.sort(), ['miniProgram.apps', 'miniProgram.content'])
+  assert.deepEqual([...plugin.inject], ['slots', 'locale', 'miniProgramRegistry'])
+  assert.deepEqual(injected.sort(), ['miniProgram.content', 'miniProgram.icons'])
   assert.equal(registrations.length, 2)
 
-  const apps = registrations.find(entry => entry.options.name === 'miniProgram.apps')
+  // The roster entry the launcher reads: localized name and explicit order.
+  assert.equal(roster.length, 1)
+  assert.equal(roster[0].id, BUSINESS_ID)
+  assert.equal(roster[0].name.en, en.app)
+  assert.equal(roster[0].name.zh, zh.app)
+  assert.equal(roster[0].order, 10)
+
+  const icons = registrations.find(entry => entry.options.name === 'miniProgram.icons')
   const content = registrations.find(entry => entry.options.name === 'miniProgram.content')
-  assert.equal(apps.options.id, BUSINESS_ID)
-  assert.equal(content.options.key, BUSINESS_ID, 'the content key must equal the launcher id')
-  assert.equal(apps.options.locale, 'testDshProgramWeather')
+  assert.equal(icons.options.key, BUSINESS_ID, 'the glyph key must equal the roster id')
+  assert.equal(content.options.key, BUSINESS_ID, 'the content key must equal the roster id')
+  assert.equal(icons.options.locale, 'testDshProgramWeather')
   assert.equal(content.options.locale, 'testDshProgramWeather')
-  assert.equal(typeof apps.component, 'function')
+  assert.equal(typeof icons.component, 'function')
   assert.equal(typeof content.component, 'function')
 
   assert.equal(locales.length, 1)
@@ -293,6 +304,7 @@ test('the artifact registers both mini program slots under one business id', () 
   buildPlugin(async () => ({ ok: true, json: async () => READING }), removalStub).plugin.apply({
     effect(run) { const dispose = run(); disposers.push(dispose); return dispose },
     locale: { register: () => () => {}, bind: () => (key) => key },
+    miniProgramRegistry: { register: () => () => {} },
     slots: { inject: (name, contribute) => contribute(), register: () => () => {} },
   })
   assert.equal(removalStub.appended[0].removed, false)
@@ -300,18 +312,16 @@ test('the artifact registers both mini program slots under one business id', () 
   assert.equal(removalStub.appended[0].removed, true, 'disposal must remove the stylesheet')
 })
 
-test('the launcher row opens this mini program by its own id', () => {
-  const opened = []
+test('the launcher glyph renders at the size the launcher requests', () => {
   const { plugin, mount } = buildPlugin(async () => ({ ok: true, json: async () => READING }))
   const { registrations } = applyPlugin(plugin)
-  const apps = registrations.find(entry => entry.options.name === 'miniProgram.apps')
-  const row = mount(apps.component, { t: (key) => lookup(en, key), open: (id) => opened.push(id) })
-
-  const button = findAll(row.tree, (node) => node.type === 'MenuItemButton')[0]
-  assert.notEqual(button, undefined)
-  assert.equal(textOf(button), 'Weather')
-  button.props.onSelect()
-  assert.deepEqual(opened, [BUSINESS_ID])
+  const icons = registrations.find(entry => entry.options.name === 'miniProgram.icons')
+  const view = mount(icons.component, { size: 28 })
+  const svg = findAll(view.tree, node => node.type === 'svg')[0]
+  assert.notEqual(svg, undefined)
+  assert.equal(svg.props.width, 28)
+  assert.equal(svg.props.height, 28)
+  assert.equal(svg.props['aria-hidden'], 'true')
 })
 
 test('the content renders the idle hint, then a loading status, then the reading', async () => {
